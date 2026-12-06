@@ -140,14 +140,25 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;pad
 .bub .hear{background:none;border:none;color:var(--teal);font-size:14px;cursor:pointer;padding:0;margin-top:4px}
 .bub.me .a{font-size:17px}
 .chatMic{display:flex;gap:8px;align-items:center;margin-top:12px}
-#chatMicBtn{width:54px;height:54px;border-radius:50%;border:2px solid var(--teal);background:var(--panel2);
+#chatMicBtn,#dlgMicBtn{width:54px;height:54px;border-radius:50%;border:2px solid var(--teal);background:var(--panel2);
   color:var(--teal);font-size:22px;cursor:pointer;flex-shrink:0}
-#chatMicBtn.live{border-color:var(--red);color:var(--red);animation:pulse 1.4s infinite}
-@media (prefers-reduced-motion: reduce){#chatMicBtn.live{animation:none}}
+#chatMicBtn.live,#dlgMicBtn.live{border-color:var(--red);color:var(--red);animation:pulse 1.4s infinite}
+@media (prefers-reduced-motion: reduce){#chatMicBtn.live,#dlgMicBtn.live{animation:none}}
 .chatMic input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--sand);
   font-family:'Cairo';font-size:16px;padding:11px 14px}
 .chatMic input:focus{outline:2px solid var(--teal);border-color:transparent}
 #chatInterim{min-height:22px;color:var(--gold);font-size:15px;direction:rtl;text-align:center;padding-top:6px}
+.offRow{display:flex;justify-content:center;gap:14px;margin-top:10px;flex-wrap:wrap}
+.offRow label{color:var(--dim);font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.dlgOpts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.dlgOpt{background:var(--panel2);border:1px dashed rgba(212,169,55,.45);border-radius:12px;padding:8px 12px;cursor:pointer;text-align:right;color:var(--sand);font-family:'Cairo'}
+.dlgOpt .a{font-size:17px;direction:rtl}
+.dlgOpt .t{font-size:12px;color:var(--gold);text-align:left}
+.dlgOpt .e{font-size:12px;color:var(--dim);text-align:left}
+.dlgOpts.blur .dlgOpt .a,.dlgOpts.blur .dlgOpt .t{filter:blur(5px)}
+.bub .ok{font-size:12px;color:var(--teal);margin-top:4px}
+.bub .no{font-size:12px;color:var(--red);margin-top:4px}
+.dlgDone{text-align:center;color:var(--gold);font-weight:800;padding:10px 0}
 details.log2{margin-top:8px;color:var(--dim);font-size:11px;letter-spacing:0;text-transform:none}
 details.log2 ul{text-align:left;max-width:520px;margin:8px auto 0;padding-left:18px;line-height:1.7}
 footer{text-align:center;color:var(--dim);font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-top:30px}
@@ -188,6 +199,9 @@ footer{text-align:center;color:var(--dim);font-size:11px;letter-spacing:.15em;te
     <div class="typeRow">
       <input id="typeIn" placeholder="…or type here (Arabic or franco: ezayak, 3amel eh)">
       <button class="btn" id="goBtn">Translate</button>
+    </div>
+    <div class="offRow">
+      <label><input type="checkbox" id="offMode"> 📴 Offline mode (use the built-in library, no internet)</label>
     </div>
     <div id="status"></div>
   </div>
@@ -249,12 +263,28 @@ footer{text-align:center;color:var(--dim);font-size:11px;letter-spacing:.15em;te
     </div>
     <div id="chatStatus"></div>
   </div>
+  <div class="card">
+    <div class="lbl">Try a ready-made conversation · works offline</div>
+    <div class="chips" id="dlgChips"></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+      <label style="color:var(--dim);font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="dlgHints" checked> Show answer hints</label>
+      <button class="btn ghost" id="dlgRestart" style="padding:6px 12px;font-size:12px">↺ Restart</button>
+      <button class="btn ghost" id="dlgSkip" style="padding:6px 12px;font-size:12px">Skip my turn →</button>
+    </div>
+    <div class="chatLog" id="dlgLog"><div class="micHint" style="text-align:center">Pick a conversation above. The other person speaks, then it's your turn — say it, type it, or tap a hint.</div></div>
+    <div id="dlgInterim" style="min-height:22px;color:var(--gold);font-size:15px;direction:rtl;text-align:center;padding-top:6px"></div>
+    <div class="chatMic">
+      <button id="dlgMicBtn" title="Answer by voice">🎙</button>
+      <input id="dlgIn" placeholder="Your answer in Arabic, franco or English…">
+      <button class="btn" id="dlgSend">Answer</button>
+    </div>
+  </div>
 </section>
 
 <!-- ============ BUILD ============ -->
 <section id="build" class="tab">
   <div class="card">
-    <div class="lbl">Vocabulary builder · grow the active pack toward 1000 phrases</div>
+    <div class="lbl">Vocabulary builder · grow the active pack toward 2000 phrases</div>
     <div id="progWrap">
       <div class="progHead"><span id="progName"></span><span id="progNum"></span></div>
       <div class="bar"><div class="fill" id="progFill"></div></div>
@@ -304,6 +334,1189 @@ footer{text-align:center;color:var(--dim);font-size:11px;letter-spacing:.15em;te
 </footer>
 </div>
 
+<script>
+/* ================= OFFLINE EGYPTIAN LIBRARY (v1.2.0) =================
+   Format: "# Category" headers, then  arabic|transliteration|english  */
+const EG_LIB=`
+# Greetings
+السلام عليكم|es-salāmu ʿalēkum|Peace be upon you (hello)
+وعليكم السلام|wa ʿalēkum es-salām|And upon you peace (reply)
+اهلا|ahlan|Hi
+اهلين|ahlēn|Hi there
+هاي|hāy|Hi (casual)
+ازيك يا باشا|izzayyak ya bāsha|How are you, boss?
+ازيك يا معلم|izzayyak ya meʿallem|How are you, master? (friendly)
+ازيكم|izzayyukum|How are you all?
+اخبارك ايه|akhbārak ēh|What's your news? / How are things?
+عامل ايه النهارده|ʿāmil ēh ennahārda|How are you doing today?
+عاملة ايه|ʿamla ēh|How are you doing? (to a woman)
+انا كويس|ana kwayyes|I'm fine (man)
+انا كويس الحمد لله|ana kwayyes el-ḥamdu lillāh|I'm fine, thank God
+انا كويسة|ana kwayyesa|I'm fine (woman)
+تمام|tamām|Fine / OK
+كله تمام|kollo tamām|All good
+الحمد لله|el-ḥamdu lillāh|Thank God (I'm fine)
+ماشي الحال|māshi el-ḥāl|Getting by
+نهارك سعيد|nahārak saʿīd|Have a nice day
+نهارك فل|nahārak foll|Have a lovely day
+مساء النور|masāʾ en-nūr|Good evening (reply)
+تصبح على خير|teṣbaḥ ʿala khēr|Good night (to a man)
+تصبحي على خير|teṣbaḥi ʿala khēr|Good night (to a woman)
+وانت من اهله|w enta men ahlo|Good night to you too (reply)
+مع السلامة|maʿa s-salāma|Goodbye
+الله يسلمك|allāh yisallimak|Goodbye (reply)
+باي|bāy|Bye
+سلام|salām|Bye / peace
+اشوفك بكرة|ashūfak bokra|See you tomorrow
+اشوفك بعدين|ashūfak baʿdēn|See you later
+نتقابل قريب|net'ābel ʾorayyeb|Let's meet soon
+فرصة سعيدة|forṣa saʿīda|Nice to meet you
+انا اسعد|ana asʿad|The pleasure is mine
+اسمك ايه|esmak ēh|What's your name? (m)
+اسمك ايه|esmek ēh|What's your name? (f)
+اسمي احمد|esmi aḥmad|My name is Ahmed
+انت منين|enta menēn|Where are you from? (m)
+انتي منين|enti menēn|Where are you from? (f)
+انا من انجلترا|ana men engeltera|I'm from England
+انا من الامارات|ana men el-emarāt|I'm from the UAE
+وحشتني|waḥashtini|I missed you (to a man)
+وحشتيني|waḥashtīni|I missed you (to a woman)
+نورت|nawwart|You've lit up the place (welcome!)
+ده نورك|da nūrak|That's your light (reply to nawwart)
+منور|menawwar|You're shining (welcome)
+اتفضل|etfaḍḍal|Please, come in / go ahead (m)
+اتفضلي|etfaḍḍali|Please, come in / go ahead (f)
+البيت بيتك|el-bēt bētak|Make yourself at home
+# Essentials
+ايوه|aywa|Yes
+اه|āh|Yeah
+لا|laʾ|No
+لأ خالص|laʾ khāleṣ|Not at all
+من فضلك|men faḍlak|Please (to a man)
+من فضلك|men faḍlek|Please (to a woman)
+لو سمحت|law samaḥt|Excuse me / please (m)
+لو سمحتي|law samaḥti|Excuse me / please (f)
+شكرا|shokran|Thank you
+شكرا جزيلا|shokran gazīlan|Thank you very much
+متشكر|motashakker|Thanks (man speaking)
+متشكرة|motashakkera|Thanks (woman speaking)
+تسلم|teslam|Bless you / thanks (to a man)
+تسلمي|teslami|Bless you / thanks (to a woman)
+تسلم ايدك|teslam īdak|Bless your hands (thanks for food/work)
+العفو|el-ʿafw|You're welcome
+ولا يهمك|wala yhemmak|Don't worry about it
+مفيش مشكلة|mafīsh moshkela|No problem
+اسف|āsef|Sorry (man)
+اسفة|asfa|Sorry (woman)
+معلش|maʿlesh|Never mind / sorry / it's OK
+مش فاهم|mesh fāhem|I don't understand (man)
+مش فاهمة|mesh fahma|I don't understand (woman)
+فاهم|fāhem|I understand
+ممكن تعيد تاني|momken teʿīd tāni|Can you repeat that?
+بالراحة شوية|ber-rāḥa shwayya|Slowly, please
+اتكلم ببطء|etkallem be-boṭʾ|Speak slowly
+بتتكلم انجليزي|betetkallem engelīzi|Do you speak English?
+انا بتكلم عربي شوية|ana batkallem ʿarabi shwayya|I speak a little Arabic
+انا بتعلم مصري|ana batʿallem maṣri|I'm learning Egyptian
+يعني ايه|yaʿni ēh|What does it mean?
+يعني ايه الكلمة دي|yaʿni ēh el-kelma di|What does this word mean?
+ازاي اقول|ezzāy aʾūl|How do I say…?
+مش عارف|mesh ʿāref|I don't know (man)
+مش عارفة|mesh ʿarfa|I don't know (woman)
+عارف|ʿāref|I know
+ماشي|māshi|OK / alright
+اوكي|okē|OK
+خلاص|khalāṣ|Enough / done / OK then
+طيب|ṭayyeb|OK / fine
+اكيد|akīd|Sure / of course
+طبعا|ṭabʿan|Of course
+يمكن|yemken|Maybe
+ان شاء الله|in shāʾ allāh|God willing
+ما شاء الله|ma shāʾ allāh|Wow / God has willed it (praise)
+والله|wallāhi|I swear / really
+بجد|begad|Seriously? / really
+مش مشكلة|mesh moshkela|Not a problem
+استنى شوية|estanna shwayya|Wait a bit
+ثانية واحدة|sanya waḥda|One second
+تعالى|taʿāla|Come here (m)
+تعالي|taʿāli|Come here (f)
+يلا|yalla|Come on / let's go
+يلا بينا|yalla bīna|Let's go
+# Questions
+ايه ده|ēh da|What's this? (m)
+ايه دي|ēh di|What's this? (f)
+فين|fēn|Where?
+فين الحمام|fēn el-ḥammām|Where is the toilet?
+امتى|emta|When?
+ليه|lēh|Why?
+مين|mīn|Who?
+مين ده|mīn da|Who is this?
+ازاي|ezzāy|How?
+كام|kām|How many / how much?
+بكام|bekām|How much (price)?
+بكام ده|bekām da|How much is this?
+الساعة كام|es-sāʿa kām|What time is it?
+عندك كام سنة|ʿandak kām sana|How old are you?
+انهي|anhi|Which?
+انهي واحد|anhi wāḥed|Which one?
+فيه ايه|fīh ēh|What's up? / what's wrong?
+مالك|mālak|What's wrong with you? (m)
+مالك|mālek|What's wrong with you? (f)
+حصل ايه|ḥaṣal ēh|What happened?
+بتعمل ايه|betʿamel ēh|What are you doing?
+عايز ايه|ʿāyez ēh|What do you want? (m)
+عايزة ايه|ʿayza ēh|What do you want? (f)
+ممكن اسالك سؤال|momken asʾalak soʾāl|Can I ask you a question?
+ممكن تساعدني|momken tesāʿedni|Can you help me?
+فيه واي فاي|fīh wāy fāy|Is there Wi-Fi?
+ده بعيد|da beʿīd|Is it far?
+ده قريب|da ʾorayyeb|Is it near?
+تقصد ايه|teʾṣod ēh|What do you mean?
+متأكد|metʾakked|Are you sure?
+ينفع|yenfaʿ|Is it possible? / Can I?
+ينفع ادخل|yenfaʿ adkhol|Can I come in?
+# Numbers
+صفر|ṣefr|Zero
+واحد|wāḥed|One
+اتنين|etnēn|Two
+تلاتة|talāta|Three
+اربعة|arbaʿa|Four
+خمسة|khamsa|Five
+ستة|setta|Six
+سبعة|sabʿa|Seven
+تمانية|tamanya|Eight
+تسعة|tesʿa|Nine
+عشرة|ʿashara|Ten
+حداشر|ḥedāshar|Eleven
+اتناشر|etnāshar|Twelve
+تلتاشر|talattāshar|Thirteen
+اربعتاشر|arbaʿtāshar|Fourteen
+خمستاشر|khamastāshar|Fifteen
+ستاشر|settāshar|Sixteen
+سبعتاشر|sabaʿtāshar|Seventeen
+تمنتاشر|tamantāshar|Eighteen
+تسعتاشر|tesaʿtāshar|Nineteen
+عشرين|ʿeshrīn|Twenty
+تلاتين|talatīn|Thirty
+اربعين|arbeʿīn|Forty
+خمسين|khamsīn|Fifty
+ستين|settīn|Sixty
+سبعين|sabʿīn|Seventy
+تمانين|tamanīn|Eighty
+تسعين|tesʿīn|Ninety
+مية|meyya|One hundred
+ميتين|metēn|Two hundred
+تلتمية|toltomiyya|Three hundred
+خمسمية|khomsomiyya|Five hundred
+الف|alf|One thousand
+الفين|alfēn|Two thousand
+مليون|milyōn|Million
+نص|noṣṣ|Half
+ربع|robʿ|Quarter
+تلت|tolt|Third
+اول|awwel|First
+تاني|tāni|Second / again
+تالت|tālet|Third (order)
+اخر|ākher|Last
+# Directions
+على طول|ʿala ṭūl|Straight ahead
+يمين|yemīn|Right
+شمال|shemāl|Left
+لف يمين|leff yemīn|Turn right
+لف شمال|leff shemāl|Turn left
+خش يمين|khošš yemīn|Go in on the right
+اول شارع يمين|awwel shāreʿ yemīn|First street on the right
+تاني شارع شمال|tāni shāreʿ shemāl|Second street on the left
+ارجع ورا|ergaʿ wara|Go back
+قدام|ʾoddām|In front / ahead
+ورا|wara|Behind
+جنب|gamb|Next to
+قصاد|ʾoṣād|Opposite
+فوق|fōʾ|Up / above
+تحت|taḥt|Down / below
+جوا|gowwa|Inside
+برا|barra|Outside
+هنا|hena|Here
+هناك|henāk|There
+قريب من هنا|ʾorayyeb men hena|Close to here
+بعيد عن هنا|beʿīd ʿan hena|Far from here
+عند الاشارة|ʿand el-eshāra|At the traffic light
+بعد الكوبري|baʿd el-kobri|After the bridge
+عند الميدان|ʿand el-medān|At the square
+انا تايه|ana tāyeh|I'm lost
+ازاي اروح|ezzāy arūḥ|How do I get to…?
+ازاي اروح التحرير|ezzāy arūḥ et-taḥrīr|How do I get to Tahrir?
+المكان ده فين|el-makān da fēn|Where is this place?
+وريني على الخريطة|warrīni ʿal-kharīṭa|Show me on the map
+كام دقيقة مشي|kām deʾīʾa mashy|How many minutes on foot?
+# Food
+اكل|akl|Food
+عيش بلدي|ʿēsh baladi|Egyptian flatbread
+فول|fūl|Fava beans
+طعمية|ṭaʿmeyya|Egyptian falafel
+كشري|koshari|Koshari
+ملوخية|molokheyya|Molokhia (green soup)
+محشي|maḥshi|Stuffed vegetables
+فتة|fatta|Fatta (rice, bread and meat)
+حواوشي|ḥawawshi|Spiced meat in bread
+كبدة|kebda|Liver (sandwich)
+شاورما|shawerma|Shawarma
+كفتة|kofta|Kofta
+فراخ|ferākh|Chicken
+فرخة مشوية|farkha mashweyya|Grilled chicken
+لحمة|laḥma|Meat
+سمك|samak|Fish
+جمبري|gambari|Shrimp
+رز|rozz|Rice
+مكرونة|makarōna|Pasta
+شوربة|shorba|Soup
+سلطة|salaṭa|Salad
+بيض|bēḍ|Eggs
+جبنة|gebna|Cheese
+جبنة بيضا|gebna bēḍa|White cheese
+لبن|laban|Milk
+زبادي|zabādi|Yogurt
+عسل|ʿasal|Honey
+سكر|sokkar|Sugar
+ملح|malḥ|Salt
+فلفل|felfel|Pepper
+زيت|zēt|Oil
+مية|mayya|Water
+مية ساقعة|mayya saʾʿa|Cold water
+شاي|shāy|Tea
+شاي بلبن|shāy be-laban|Tea with milk
+قهوة|ʾahwa|Coffee
+قهوة مظبوط|ʾahwa maẓbūṭ|Coffee, medium sugar
+قهوة سادة|ʾahwa sāda|Coffee, no sugar
+عصير|ʿaṣīr|Juice
+عصير قصب|ʿaṣīr ʾaṣab|Sugarcane juice
+عصير مانجا|ʿaṣīr manga|Mango juice
+سحلب|saḥlab|Sahlab (hot milk drink)
+كركديه|karkadēh|Hibiscus drink
+حلويات|ḥalaweyyāt|Sweets
+بسبوسة|basbūsa|Basbousa
+كنافة|konāfa|Kunafa
+ام علي|omm ʿali|Om Ali (bread pudding)
+رز بلبن|rozz be-laban|Rice pudding
+فطار|fiṭār|Breakfast
+غدا|ghada|Lunch
+عشا|ʿasha|Dinner
+انا جعان|ana gaʿān|I'm hungry (man)
+انا جعانة|ana gaʿāna|I'm hungry (woman)
+انا عطشان|ana ʿaṭshān|I'm thirsty
+انا شبعت|ana shebeʿt|I'm full
+الاكل ده حلو اوي|el-akl da ḥelw awi|This food is very good
+طعمه حلو|ṭaʿmo ḥelw|It tastes good
+حراق|ḥarrāʾ|Spicy
+مش حراق|mesh ḥarrāʾ|Not spicy
+انا نباتي|ana nabāti|I'm vegetarian
+بالهنا والشفا|bel-hana wesh-shefa|Bon appétit / enjoy
+# Restaurant & Café
+ترابيزة لاتنين|tarabēza le-tnēn|A table for two
+المنيو لو سمحت|el-menyu law samaḥt|The menu, please
+عايز اطلب|ʿāyez aṭlob|I want to order
+انا عايز ده|ana ʿāyez da|I want this
+هات واحد شاي|hāt wāḥed shāy|Bring one tea
+واحد قهوة مظبوط|wāḥed ʾahwa maẓbūṭ|One coffee, medium sugar
+من غير سكر|men ghēr sokkar|Without sugar
+سكر زيادة|sokkar zeyāda|Extra sugar
+تيك اواي|tēk awāy|Takeaway
+هاكل هنا|hākol hena|I'll eat here
+الحساب لو سمحت|el-ḥesāb law samaḥt|The bill, please
+فيه خدمة|fīh khedma|Is service included?
+ده مش اللي طلبته|da mesh elli ṭalabto|This isn't what I ordered
+الاكل اتاخر|el-akl ettaʾakhkhar|The food is late
+ممكن شوكة|momken shōka|Can I have a fork?
+ممكن معلقة|momken maʿlaʾa|Can I have a spoon?
+ممكن سكينة|momken sekkīna|Can I have a knife?
+ممكن مناديل|momken manadīl|Can I have tissues?
+شيشة|shīsha|Shisha / hookah
+قهوة بلدي|ʾahwa baladi|Traditional café
+الاكل ده فيه لحمة|el-akl da fīh laḥma|Does this food have meat?
+اديني دي|iddīni di|Give me this one
+كفاية كده|kefāya keda|That's enough
+# Shopping
+عايز اشتري|ʿāyez ashtiri|I want to buy…
+بكام الكيلو|bekām el-kīlo|How much per kilo?
+ده غالي اوي|da ghāli awi|This is very expensive
+ارخص شوية|arkhaṣ shwayya|A bit cheaper
+اخر سعر|ākher seʿr|Final price?
+نزل شوية|nazzel shwayya|Lower it a bit
+هديك خمسين|hadīk khamsīn|I'll give you fifty
+مش هاخده|mesh hākhdo|I won't take it
+خلاص هاخده|khalāṣ hākhdo|OK, I'll take it
+عندك مقاس اكبر|ʿandak maʾās akbar|Do you have a bigger size?
+عندك مقاس اصغر|ʿandak maʾās aṣghar|Do you have a smaller size?
+عندك لون تاني|ʿandak lōn tāni|Do you have another colour?
+ممكن اقيسه|momken aʾīso|Can I try it on?
+فين غرفة القياس|fēn ōḍet el-ʾeyās|Where's the fitting room?
+بتقبل فيزا|betʾbal vīza|Do you accept card?
+كاش بس|kāsh bass|Cash only
+عايز كيس|ʿāyez kīs|I want a bag
+بص بس|baṣṣ bass|Just looking
+ده اصلي|da aṣli|Is this original?
+ده مضروب|da maḍrūb|This is fake
+فيه خصم|fīh khaṣm|Is there a discount?
+ممكن ارجعه|momken argaʿo|Can I return it?
+السوبر ماركت فين|es-sōber market fēn|Where is the supermarket?
+عايز نص كيلو|ʿāyez noṣṣ kīlo|I want half a kilo
+ربع كيلو|robʿ kīlo|Quarter kilo
+# Money
+فلوس|felūs|Money
+جنيه|geneh|Egyptian pound
+قرش|ʾersh|Piastre
+فكة|fakka|Small change
+معاك فكة|maʿāk fakka|Do you have change?
+الباقي|el-bāʾi|The change / the rest
+خلي الباقي|khalli el-bāʾi|Keep the change
+بقشيش|baʾshīsh|Tip
+مفيش معايا فلوس|mafīsh maʿāya felūs|I don't have money on me
+غالي|ghāli|Expensive
+رخيص|rekhīṣ|Cheap
+ببلاش|be-balāsh|For free
+مكنة الفلوس فين|makanet el-felūs fēn|Where's the ATM?
+عايز اغير فلوس|ʿāyez aghayyar felūs|I want to exchange money
+الدولار بكام|ed-dolār bekām|What's the dollar rate?
+# Time
+النهارده|ennahārda|Today
+بكرة|bokra|Tomorrow
+امبارح|embāreḥ|Yesterday
+بعد بكرة|baʿd bokra|The day after tomorrow
+اول امبارح|awwel embāreḥ|The day before yesterday
+دلوقتي|delwaʾti|Now
+بعدين|baʿdēn|Later
+بدري|badri|Early
+متاخر|metʾakhkhar|Late
+الصبح|eṣ-ṣobḥ|In the morning
+الضهر|eḍ-ḍohr|At noon
+العصر|el-ʿaṣr|In the afternoon
+المغرب|el-maghreb|At sunset
+بالليل|bel-lēl|At night
+ساعة|sāʿa|Hour / watch
+دقيقة|deʾīʾa|Minute
+اسبوع|esbūʿ|Week
+شهر|shahr|Month
+سنة|sana|Year
+الاسبوع الجاي|el-esbūʿ eg-gāy|Next week
+الاسبوع اللي فات|el-esbūʿ elli fāt|Last week
+السنة الجاية|es-sana eg-gaya|Next year
+كل يوم|koll yōm|Every day
+ساعات|saʿāt|Sometimes
+دايما|dayman|Always
+عمري ما|ʿomri ma|Never (I have never…)
+لسه|lessa|Still / not yet
+خلاص خلصت|khalāṣ khallaṣt|I've finished
+الساعة تلاتة|es-sāʿa talāta|It's three o'clock
+الساعة تلاتة ونص|es-sāʿa talāta w noṣṣ|It's half past three
+الساعة اربعة الا ربع|es-sāʿa arbaʿa ella robʿ|It's quarter to four
+الساعة خمسة وربع|es-sāʿa khamsa w robʿ|It's quarter past five
+في المعاد|fel-maʿād|On time
+انا جاي حالا|ana gāy ḥālan|I'm coming right now
+# Days & Months
+يوم السبت|yōm es-sabt|Saturday
+يوم الحد|yōm el-ḥadd|Sunday
+يوم الاتنين|yōm el-etnēn|Monday
+يوم التلات|yōm et-talāt|Tuesday
+يوم الاربع|yōm el-arbaʿ|Wednesday
+يوم الخميس|yōm el-khamīs|Thursday
+يوم الجمعة|yōm eg-gomʿa|Friday
+اجازة|agāza|Holiday / day off
+الويك اند|el-wīk end|The weekend
+يناير|yanāyer|January
+فبراير|febrāyer|February
+مارس|māres|March
+ابريل|abrīl|April
+مايو|māyu|May
+يونيو|yonyu|June
+يوليو|yolyu|July
+اغسطس|aghosṭos|August
+سبتمبر|sebtamber|September
+اكتوبر|oktōber|October
+نوفمبر|novamber|November
+ديسمبر|desamber|December
+الصيف|eṣ-ṣēf|Summer
+الشتا|esh-shetā|Winter
+الربيع|er-rabīʿ|Spring
+الخريف|el-kharīf|Autumn
+# Family
+عيلة|ʿēla|Family
+ابويا|abūya|My father
+امي|ommi|My mother
+بابا|bāba|Dad
+ماما|māma|Mum
+اخويا|akhūya|My brother
+اختي|okhti|My sister
+ابني|ebni|My son
+بنتي|benti|My daughter
+جوزي|gōzi|My husband
+مراتي|merāti|My wife
+جدي|geddi|My grandfather
+تيتة|tēta|Grandma
+عمي|ʿammi|My paternal uncle
+عمتي|ʿammeti|My paternal aunt
+خالي|khāli|My maternal uncle
+خالتي|khalti|My maternal aunt
+ابن عمي|ebn ʿammi|My cousin (uncle's son)
+العيال|el-ʿeyāl|The kids
+متجوز|metgawwez|Married (man)
+متجوزة|metgawweza|Married (woman)
+سنجل|single|Single
+عندك اولاد|ʿandak wlād|Do you have children?
+عندي ولد وبنت|ʿandi walad w bent|I have a boy and a girl
+ربنا يخليهوملك|rabbena ykhallihomlak|God keep them for you
+# People
+راجل|rāgel|Man
+ست|sett|Woman
+ولد|walad|Boy
+بنت|bent|Girl
+عيل|ʿayyel|Kid
+صاحبي|ṣāḥbi|My friend (m)
+صاحبتي|ṣaḥbeti|My friend (f)
+جاري|gāri|My neighbour
+الناس|en-nās|People
+حد|ḥadd|Someone
+محدش|maḥaddesh|Nobody
+كل الناس|koll en-nās|Everybody
+اجنبي|agnabi|Foreigner
+مصري|maṣri|Egyptian (m)
+مصرية|maṣreyya|Egyptian (f)
+# Home
+بيت|bēt|House / home
+شقة|shaʾʾa|Apartment
+اوضة|ōḍa|Room
+اوضة النوم|ōḍet en-nōm|Bedroom
+الصالة|eṣ-ṣāla|Living room
+المطبخ|el-maṭbakh|Kitchen
+الحمام|el-ḥammām|Bathroom
+البلكونة|el-balakōna|Balcony
+باب|bāb|Door
+شباك|shebbāk|Window
+سرير|serīr|Bed
+كرسي|korsi|Chair
+ترابيزة|tarabēza|Table
+تلاجة|tallāga|Fridge
+غسالة|ghassāla|Washing machine
+تكييف|takyīf|Air conditioning
+مروحة|marwaḥa|Fan
+النور|en-nūr|The light
+النور قطع|en-nūr ʾaṭaʿ|The power is out
+المية قطعت|el-mayya ʾaṭaʿet|The water is cut off
+مفتاح|moftāḥ|Key
+الاسانسير|el-asansēr|The lift
+البواب|el-bawwāb|The doorman
+الدور التالت|ed-dōr et-tālet|Third floor
+الايجار|el-igār|The rent
+افتح الشباك|eftaḥ esh-shebbāk|Open the window
+اقفل الباب|eʾfel el-bāb|Close the door
+ولع النور|walleʿ en-nūr|Turn on the light
+اطفي النور|eṭfi en-nūr|Turn off the light
+# Body & Health
+راس|rās|Head
+عين|ʿēn|Eye
+ودن|wedn|Ear
+مناخير|manakhīr|Nose
+بق|boʾʾ|Mouth
+سنان|senān|Teeth
+ايد|īd|Hand / arm
+رجل|regl|Leg / foot
+ضهر|ḍahr|Back
+بطن|baṭn|Stomach
+قلب|ʾalb|Heart
+صدر|ṣedr|Chest
+راسي بتوجعني|rāsi betewgaʿni|I have a headache
+بطني بتوجعني|baṭni betewgaʿni|My stomach hurts
+ضهري بيوجعني|ḍahri biyewgaʿni|My back hurts
+سناني بتوجعني|senāni betewgaʿni|I have toothache
+انا تعبان|ana taʿbān|I'm sick / tired (man)
+انا تعبانة|ana taʿbāna|I'm sick / tired (woman)
+عندي سخونية|ʿandi sokhoneyya|I have a fever
+عندي برد|ʿandi bard|I have a cold
+عندي كحة|ʿandi koḥḥa|I have a cough
+عندي اسهال|ʿandi es-hāl|I have diarrhoea
+حاسس بدوخة|ḥāses be-dōkha|I feel dizzy
+عندي حساسية|ʿandi ḥasaseyya|I have an allergy
+سلامتك|salāmtak|Get well soon (m)
+سلامتك|salāmtek|Get well soon (f)
+الف سلامة|alf salāma|A thousand wishes of health
+# Doctor & Pharmacy
+دكتور|doktōr|Doctor
+عايز دكتور|ʿāyez doktōr|I need a doctor
+مستشفى|mostashfa|Hospital
+صيدلية|ṣaydaleyya|Pharmacy
+فين اقرب صيدلية|fēn aʾrab ṣaydaleyya|Where's the nearest pharmacy?
+دوا|dawa|Medicine
+عندك حاجة للصداع|ʿandak ḥāga leṣ-ṣodāʿ|Do you have something for a headache?
+مسكن|mosakken|Painkiller
+مضاد حيوي|moḍād ḥayawi|Antibiotic
+حبوب|ḥobūb|Pills
+اخدها امتى|akhodha emta|When do I take it?
+مرتين في اليوم|marritēn fel-yōm|Twice a day
+بعد الاكل|baʿd el-akl|After food
+قبل الاكل|ʾabl el-akl|Before food
+روشتة|roshetta|Prescription
+اسعاف|esʿāf|Ambulance
+# Emotions
+مبسوط|mabsūṭ|Happy (m)
+مبسوطة|mabsūṭa|Happy (f)
+زعلان|zaʿlān|Upset / sad (m)
+زعلانة|zaʿlāna|Upset / sad (f)
+متضايق|metḍāyeʾ|Annoyed
+خايف|khāyef|Scared (m)
+قلقان|ʾalʾān|Worried
+زهقان|zahʾān|Bored / fed up
+مكسوف|maksūf|Shy / embarrassed
+مستغرب|mestaghrab|Surprised
+فرحان|farḥān|Glad / joyful
+متحمس|metḥammes|Excited
+تعبان نفسيا|taʿbān nafseyyan|Emotionally drained
+مضايق ليه|meḍāyeʾ lēh|Why are you upset?
+متزعلش|matezʿalsh|Don't be upset
+متخافش|matkhāfsh|Don't be afraid
+متقلقش|matʾlaʾsh|Don't worry
+انا بحبك|ana baḥebbak|I love you (to a man)
+انا بحبك|ana baḥebbek|I love you (to a woman)
+انا مش طايقه|ana mesh ṭayʾo|I can't stand him
+انا مبسوط اني شفتك|ana mabsūṭ enni shoftak|I'm happy I saw you
+# Weather
+الجو حر|eg-gaww ḥarr|It's hot
+الجو برد|eg-gaww bard|It's cold
+الجو حلو|eg-gaww ḥelw|The weather is nice
+الجو رطب|eg-gaww reṭeb|It's humid
+الدنيا بتمطر|ed-donya betmaṭṭar|It's raining
+فيه شبورة|fīh shabbūra|It's foggy
+فيه هوا|fīh hawa|It's windy
+شمس|shams|Sun
+مطر|maṭar|Rain
+تراب|torāb|Dust
+عاصفة|ʿaṣfa|Storm
+الجو عامل ايه النهارده|eg-gaww ʿāmel ēh ennahārda|How's the weather today?
+# Colors
+احمر|aḥmar|Red
+ازرق|azraʾ|Blue
+اخضر|akhḍar|Green
+اصفر|aṣfar|Yellow
+اسود|eswed|Black
+ابيض|abyaḍ|White
+رمادي|ramādi|Grey
+بني|bonni|Brown
+برتقاني|bortoʾāni|Orange
+بنفسجي|banafsegi|Purple
+بمبي|bambi|Pink
+دهبي|dahabi|Gold
+فضي|faḍḍi|Silver
+فاتح|fāteḥ|Light (colour)
+غامق|ghāmeʾ|Dark (colour)
+# Transport
+عربية|ʿarabeyya|Car
+تاكسي|taksi|Taxi
+اوبر|ūber|Uber
+ميكروباص|mikrobāṣ|Microbus
+اتوبيس|otobīs|Bus
+المترو|el-metro|The metro
+محطة المترو|maḥaṭṭet el-metro|Metro station
+تذكرة|tazkara|Ticket
+القطر|el-ʾaṭr|The train
+محطة القطر|maḥaṭṭet el-ʾaṭr|Train station
+المطار|el-maṭār|The airport
+طيارة|ṭayyāra|Plane
+مركب|markeb|Boat
+فلوكة|felūka|Felucca
+توك توك|tok tok|Tuk-tuk
+موتوسيكل|motosikl|Motorbike
+عجلة|ʿagala|Bicycle
+زحمة|zaḥma|Traffic jam / crowded
+الطريق زحمة|eṭ-ṭarīʾ zaḥma|The road is jammed
+بنزينة|banzīna|Petrol station
+الاتوبيس ده رايح فين|el-otobīs da rāyeḥ fēn|Where is this bus going?
+انزل فين|anzel fēn|Where do I get off?
+على جنب لو سمحت|ʿala gamb law samaḥt|Pull over, please
+هنا كويس|hena kwayyes|Here is fine
+# Taxi & Uber
+خدني على|khodni ʿala|Take me to…
+خدني على المطار|khodni ʿal-maṭār|Take me to the airport
+خدني على العنوان ده|khodni ʿal-ʿenwān da|Take me to this address
+بكام لحد هناك|bekām le-ḥadd henāk|How much to get there?
+شغل العداد|shaghghal el-ʿaddād|Turn on the meter
+بالراحة يا اسطى|ber-rāḥa ya osṭa|Slow down, driver
+يا اسطى|ya osṭa|Driver! / boss (to a driver)
+اقف هنا|oʾaf hena|Stop here
+استناني هنا|estannāni hena|Wait for me here
+انا نازل هنا|ana nāzel hena|I'm getting out here
+الكابتن وصل|el-kābten weṣel|The driver has arrived
+انت فين يا كابتن|enta fēn ya kābten|Where are you, captain? (Uber)
+انا قدام البوابة|ana ʾoddām el-bawwāba|I'm in front of the gate
+شغل التكييف|shaghghal et-takyīf|Turn on the AC
+# Travel & Hotel
+فندق|fondoʾ|Hotel
+عندي حجز|ʿandi ḥagz|I have a reservation
+عايز اوضة لشخصين|ʿāyez ōḍa le-shakhṣēn|I want a room for two
+الليلة بكام|el-lēla bekām|How much per night?
+الفطار امتى|el-fiṭār emta|When is breakfast?
+الواي فاي باسورده ايه|el-wāy fāy basswordo ēh|What's the Wi-Fi password?
+جواز السفر|gawāz es-safar|Passport
+الشنطة|esh-shanṭa|The bag / suitcase
+شنطتي ضاعت|shanṭeti ḍāʿet|My bag is lost
+المتحف|el-matḥaf|The museum
+الاهرامات|el-ahramāt|The pyramids
+النيل|en-nīl|The Nile
+البحر|el-baḥr|The sea
+الشط|esh-shaṭṭ|The beach
+رحلة|reḥla|Trip
+سايح|sāyeḥ|Tourist
+عايز اتصور هنا|ʿāyez etṣawwar hena|I want a photo here
+ممكن تصورني|momken teṣawwarni|Can you take a photo of me?
+# Work & Site
+شغل|shoghl|Work
+انا رايح الشغل|ana rāyeḥ esh-shoghl|I'm going to work
+انا في الشغل|ana fesh-shoghl|I'm at work
+مدير|modīr|Manager
+عامل|ʿāmel|Worker
+مهندس|mohandes|Engineer
+الموقع|el-mawʾeʿ|The site
+الشغل خلص|esh-shoghl khelṣ|The work is finished
+فاضل قد ايه|fāḍel ʾadd ēh|How much is left?
+ابدأ امتى|abdaʾ emta|When do I start?
+خلص ده النهارده|khallaṣ da ennahārda|Finish this today
+محتاج مساعدة|meḥtāg mosaʿda|I need help
+حاسب|ḥāseb|Watch out!
+خلي بالك|khalli bālak|Be careful
+البس الخوذة|elbes el-khōza|Wear the helmet
+فين العدة|fēn el-ʿedda|Where are the tools?
+هات السلم|hāt es-sellem|Bring the ladder
+الاجتماع امتى|el-egtemāʿ emta|When is the meeting?
+انا مشغول دلوقتي|ana mashghūl delwaʾti|I'm busy right now
+عندي اجتماع|ʿandi egtemāʿ|I have a meeting
+ابعتلي ايميل|ebʿatli īmēl|Send me an email
+المرتب|el-morattab|The salary
+وقت زيادة|waʾt zeyāda|Overtime
+# Phone & Net
+موبايل|mobāyl|Mobile phone
+رقمك كام|raʾamak kām|What's your number?
+كلمني|kallemni|Call me
+ابعتلي واتساب|ebʿatli wātsāb|Send me a WhatsApp
+الشبكة وحشة|esh-shabaka weḥsha|The signal is bad
+الشحن خلص|esh-shaḥn kheleṣ|The battery is dead
+عندك شاحن|ʿandak shāḥen|Do you have a charger?
+مش سامعك|mesh sāmʿak|I can't hear you
+النت واقع|en-net wāʾeʿ|The internet is down
+عايز اشحن رصيد|ʿāyez ashḥan raṣīd|I want to top up credit
+خط|khaṭṭ|SIM / phone line
+هكلمك بعدين|hakallemak baʿdēn|I'll call you later
+# Small talk
+بتشتغل ايه|beteshtaghal ēh|What do you do for work?
+انا بشتغل مهندس|ana bashtaghal mohandes|I work as an engineer
+بقالك قد ايه في مصر|baʾālak ʾadd ēh fe maṣr|How long have you been in Egypt?
+بقالي اسبوع|baʾāli esbūʿ|I've been here a week
+عاجبتك مصر|ʿagbāk maṣr|Do you like Egypt?
+مصر حلوة اوي|maṣr ḥelwa awi|Egypt is really beautiful
+الناس هنا طيبين|en-nās hena ṭayyebīn|People here are kind
+بتحب ايه|beteḥebb ēh|What do you like?
+بتعمل ايه في وقت فراغك|betʿamel ēh fe waʾt farāghak|What do you do in your free time?
+انت ساكن فين|enta sāken fēn|Where do you live?
+انا ساكن في المعادي|ana sāken fel-maʿādi|I live in Maadi
+الكلام ده صح|el-kalām da ṣaḥḥ|That's right
+عندك حق|ʿandak ḥaʾʾ|You're right
+مش عارف اقولك ايه|mesh ʿāref aʾūlak ēh|I don't know what to tell you
+بالظبط|bez-zabṭ|Exactly
+قشطة|ʾeshṭa|Cool / great
+# Compliments
+جميل|gamīl|Beautiful
+حلو اوي|ḥelw awi|Very nice
+تحفة|toḥfa|Amazing / a masterpiece
+عظمة|ʿaẓama|Awesome
+برافو عليك|brāvo ʿalēk|Well done!
+انت جدع|enta gadaʿ|You're a good guy / reliable
+انتي جدعة|enti gadʿa|You're a great person (f)
+دمك خفيف|dammak khafīf|You're funny
+ذوقك حلو|zōʾak ḥelw|You have good taste
+شكلك حلو النهارده|shaklak ḥelw ennahārda|You look good today
+كلامك عسل|kalāmak ʿasal|You're sweet (your words are honey)
+ربنا يخليك|rabbena ykhallīk|God keep you (thanks)
+# Verbs
+اروح|arūḥ|I go
+بروح|barūḥ|I'm going / I go (habitually)
+هروح|harūḥ|I will go
+روحت|roḥt|I went
+اجي|āgi|I come
+جيت|gēt|I came
+اكل|ākol|I eat
+باكل|bākol|I'm eating
+اكلت|akalt|I ate
+اشرب|ashrab|I drink
+شربت|sherebt|I drank
+انام|anām|I sleep
+نمت|nemt|I slept
+اصحى|aṣḥa|I wake up
+صحيت|ṣeḥīt|I woke up
+اشتغل|ashtaghal|I work
+اتكلم|atkallem|I speak
+اقول|aʾūl|I say
+قلت|ʾolt|I said
+اشوف|ashūf|I see
+شفت|shoft|I saw
+اسمع|asmaʿ|I hear
+سمعت|semeʿt|I heard
+اعرف|aʿraf|I know
+افهم|afham|I understand
+فهمت|fehemt|I understood
+اكتب|aktib|I write
+اقرا|aʾra|I read
+افتح|aftaḥ|I open
+اقفل|aʾfel|I close
+اخد|ākhod|I take
+خدت|khadt|I took
+ادي|addi|I give
+اديت|iddēt|I gave
+اشتري|ashtiri|I buy
+اشتريت|eshtarēt|I bought
+ابيع|abīʿ|I sell
+ادفع|adfaʿ|I pay
+استنى|astanna|I wait
+اقعد|aʾʿod|I sit / stay
+اقف|oʾaf|I stand
+امشي|amshi|I walk / leave
+مشيت|meshīt|I left / walked
+ارجع|argaʿ|I return
+رجعت|regeʿt|I came back
+العب|alʿab|I play
+اطبخ|aṭbokh|I cook
+اغسل|aghsel|I wash
+البس|albes|I wear
+احب|aḥebb|I love / like
+عايز|ʿāyez|I want (m)
+عايزة|ʿayza|I want (f)
+محتاج|meḥtāg|I need
+اقدر|aʾdar|I can
+مقدرش|maʾdarsh|I can't
+لازم|lāzem|Must / have to
+لازم امشي|lāzem amshi|I have to go
+نسيت|nesīt|I forgot
+فاكر|fāker|I remember
+اتعلم|atʿallem|I learn
+ادرس|adros|I study
+اسوق|asūʾ|I drive
+اسافر|asāfer|I travel
+اساعد|asāʿed|I help
+اتصل|atteṣel|I call
+ابعت|abʿat|I send
+اضحك|aḍḥak|I laugh
+اعيط|aʿayyaṭ|I cry
+افكر|afakkar|I think
+اجرب|agarrab|I try
+ابدأ|abdaʾ|I start
+اخلص|akhallaṣ|I finish
+# Adjectives
+كبير|kebīr|Big / old
+صغير|ṣoghayyar|Small / young
+طويل|ṭawīl|Tall / long
+قصير|ʾoṣayyar|Short
+تخين|tekhīn|Fat / thick
+رفيع|rofayyaʿ|Thin
+جديد|gedīd|New
+قديم|ʾadīm|Old (things)
+حلو|ḥelw|Nice / sweet / pretty
+وحش|weḥesh|Bad / ugly
+نضيف|neḍīf|Clean
+وسخ|wesekh|Dirty
+سهل|sahl|Easy
+صعب|ṣaʿb|Difficult
+سريع|sarīʿ|Fast
+بطيء|beṭīʾ|Slow
+سخن|sokhn|Hot (thing)
+ساقع|sāʾeʿ|Cold (thing)
+تقيل|teʾīl|Heavy
+خفيف|khafīf|Light
+مليان|malyān|Full
+فاضي|fāḍi|Empty / free
+غني|ghani|Rich
+فقير|faʾīr|Poor
+ذكي|zaki|Clever
+غبي|ghabi|Stupid
+طيب|ṭayyeb|Kind
+مهم|mohemm|Important
+فاضي النهارده|fāḍi ennahārda|Free today
+هادي|hādi|Calm / quiet
+دوشة|dawsha|Noisy / noise
+غريب|gharīb|Strange
+عادي|ʿādi|Normal / ordinary
+# Animals
+قطة|ʾoṭṭa|Cat
+كلب|kalb|Dog
+حمار|ḥomār|Donkey
+حصان|ḥoṣān|Horse
+جمل|gamal|Camel
+بقرة|baʾara|Cow
+جاموسة|gamūsa|Water buffalo
+خروف|kharūf|Sheep
+معزة|meʿza|Goat
+فرخة|farkha|Hen
+عصفورة|ʿaṣfūra|Bird
+حمامة|ḥamāma|Pigeon
+سمكة|samaka|Fish
+تمساح|temsāḥ|Crocodile
+ناموسة|namūsa|Mosquito
+دبانة|debbāna|Fly
+صرصار|ṣorṣār|Cockroach
+فار|fār|Mouse
+# Fruits & Vegetables
+فاكهة|fakha|Fruit
+خضار|khoḍār|Vegetables
+تفاح|toffāḥ|Apples
+موز|mōz|Bananas
+برتقان|bortoʾān|Oranges
+عنب|ʿenab|Grapes
+مانجا|manga|Mango
+فراولة|farawla|Strawberries
+بطيخ|baṭṭīkh|Watermelon
+شمام|shammām|Melon
+جوافة|gawāfa|Guava
+بلح|balaḥ|Dates
+رمان|rommān|Pomegranate
+لمون|lamūn|Lemon / lime
+طماطم|ṭamāṭem|Tomatoes
+خيار|khiyār|Cucumber
+بطاطس|baṭāṭes|Potatoes
+بصل|baṣal|Onion
+توم|tōm|Garlic
+جزر|gazar|Carrots
+كوسة|kōsa|Courgette
+باذنجان|betengān|Aubergine
+فلفل رومي|felfel rūmi|Bell pepper
+خس|khass|Lettuce
+بامية|bamya|Okra
+# Clothes
+هدوم|hodūm|Clothes
+قميص|ʾamīṣ|Shirt
+تيشيرت|tīshirt|T-shirt
+بنطلون|banṭalōn|Trousers
+جاكت|jakett|Jacket
+جزمة|gazma|Shoes
+شبشب|shebsheb|Slippers / sandals
+شراب|sharāb|Socks
+فستان|fostān|Dress
+جيبة|jība|Skirt
+طرحة|ṭarḥa|Headscarf
+جلابية|gallabeyya|Galabeya (long robe)
+نضارة|naḍḍāra|Glasses
+نضارة شمس|naḍḍārt shams|Sunglasses
+ساعة ايد|sāʿet īd|Wristwatch
+شنطة|shanṭa|Bag
+# School & Study
+مدرسة|madrasa|School
+جامعة|gamʿa|University
+مدرس|modarres|Teacher
+طالب|ṭāleb|Student
+فصل|faṣl|Classroom
+كتاب|ketāb|Book
+كشكول|kashkūl|Notebook
+قلم|ʾalam|Pen
+امتحان|emteḥān|Exam
+واجب|wāgeb|Homework
+نجحت|negeḥt|I passed
+سقطت|seʾeṭt|I failed
+بذاكر|bazāker|I'm studying
+درس|dars|Lesson
+# Sports & Leisure
+كورة|kōra|Football
+بتشجع مين|betshaggaʿ mīn|Which team do you support?
+بشجع الاهلي|bashaggaʿ el-ahli|I support Al Ahly
+بشجع الزمالك|bashaggaʿ ez-zamālek|I support Zamalek
+الماتش امتى|el-matsh emta|When is the match?
+جون|gōn|Goal!
+جيم|jīm|Gym
+بلعب جيم|balʿab jīm|I work out at the gym
+عوم|ʿōm|Swimming
+سينما|sinema|Cinema
+فيلم|film|Film
+مسلسل|mosalsal|TV series
+اغنية|oghneyya|Song
+نخرج سوا|nokhrog sawa|Let's go out together
+نروح السينما|nerūḥ es-sinema|Let's go to the cinema
+# Bank & Paperwork
+بنك|bank|Bank
+حساب|ḥesāb|Account / bill
+عايز افتح حساب|ʿāyez aftaḥ ḥesāb|I want to open an account
+بطاقة|beṭāʾa|ID card
+فيزا|vīza|Card / visa
+الورق|el-waraʾ|The papers / documents
+امضي هنا|emḍi hena|Sign here
+صورة البطاقة|ṣūret el-beṭāʾa|A copy of the ID
+الطابور|eṭ-ṭabūr|The queue
+دوري امتى|dōri emta|When is my turn?
+تعالى بكرة|taʿāla bokra|Come back tomorrow
+السيستم واقع|es-sistem wāʾeʿ|The system is down
+تجديد الاقامة|tagdīd el-eʾāma|Residence renewal
+# Safety & Emergency
+الحقوني|elḥaʾūni|Help me! (urgent)
+النجدة|en-nagda|Help! / emergency
+اطلب الاسعاف|oṭlob el-esʿāf|Call an ambulance
+اطلب البوليس|oṭlob el-bolīs|Call the police
+قسم الشرطة فين|ʾesm esh-shorṭa fēn|Where is the police station?
+حرامي|ḥarāmi|Thief!
+اتسرقت|etsaraʾt|I've been robbed
+موبايلي اتسرق|mobāyli etsaraʾ|My phone was stolen
+فيه حريقة|fīh ḥarīʾa|There's a fire
+حادثة|ḥadsa|Accident
+انا اتعورت|ana etʿawwart|I'm hurt
+ابعد|ebʿed|Get away!
+سيبني في حالي|sibni fe ḥāli|Leave me alone
+خطر|khaṭar|Danger
+# Religion & Occasions
+رمضان كريم|ramaḍān karīm|Happy Ramadan
+الله اكرم|allāhu akram|God is more generous (reply)
+كل سنة وانت طيب|koll sana w enta ṭayyeb|Happy holidays / many happy returns
+وانت طيب|w enta ṭayyeb|And to you (reply)
+عيد سعيد|ʿīd saʿīd|Happy Eid
+عيد ميلاد سعيد|ʿīd milād saʿīd|Happy birthday
+مبروك|mabrūk|Congratulations
+الله يبارك فيك|allāh yebārek fīk|God bless you (reply to mabrouk)
+البقية في حياتك|el-baʾeyya fe ḥayātak|My condolences
+حمد الله على السلامة|ḥamdellā ʿas-salāma|Welcome back safely
+الله يسلمك|allāh yesallemak|Thank you (reply)
+الفطار|el-feṭār|Iftar (breaking the fast)
+السحور|es-soḥūr|Suhoor (pre-dawn meal)
+صايم|ṣāyem|Fasting
+الجامع|eg-gāmeʿ|The mosque
+الكنيسة|el-kenīsa|The church
+الصلاة|eṣ-ṣalā|Prayer
+فرح|faraḥ|Wedding
+خطوبة|khoṭūba|Engagement
+عقبالك|ʿoʾbālak|Hope you're next (to a man)
+# Slang
+اشطة|ashṭa|Cool / fine
+جامد|gāmed|Awesome / strong
+جامد اوي|gāmed awi|Super cool
+يا عم|ya ʿamm|Dude / man
+يا صاحبي|ya ṣāḥbi|My friend / bro
+يا باشا|ya bāsha|Boss / sir (friendly)
+يا برنس|ya brens|Prince! (great guy)
+يا نجم|ya negm|Star! (well done)
+مش فارقة|mesh farʾa|It doesn't matter
+ولا حاجة|wala ḥāga|Nothing at all
+فكك|fokkak|Forget it / chill
+فكك منه|fokkak menno|Forget about him
+روق|rawwaʾ|Chill out
+خلصانة|khalṣāna|It's sorted / done deal
+عك|ʿakk|A mess
+هبل|habal|Nonsense
+بيهزر|beyhazzar|He's joking
+بهزر|bahazzar|I'm joking
+كده كده|keda keda|Anyway / just kidding
+على فكرة|ʿala fekra|By the way
+يا سلام|ya salām|Wow! / really?
+يا خبر|ya khabar|Oh my god! (bad news)
+يا نهار ابيض|ya nahār abyaḍ|Oh wow! (surprise)
+يا نهار اسود|ya nahār eswed|Oh no! (disaster)
+مية مية|meyya meyya|100% / perfect
+تمام التمام|tamām et-tamām|Absolutely perfect
+عشان خاطري|ʿashān khāṭri|For my sake
+براحتك|berāḥtak|As you like
+ماليش دعوة|malīsh daʿwa|It's none of my business
+# Proverbs
+اللي فات مات|elli fāt māt|What's past is dead (let it go)
+الصبر مفتاح الفرج|eṣ-ṣabr moftāḥ el-farag|Patience is the key to relief
+القرد في عين امه غزال|el-ʾerd fe ʿēn ommo ghazāl|The monkey is a gazelle in its mother's eyes
+اللي ميعرفش يقول عدس|elli mayʿrafsh yeʾūl ʿads|He who doesn't know says it's lentils
+اكبر منك بيوم اعرف منك بسنة|akbar mennak be-yōm aʿraf mennak be-sana|A day older is a year wiser
+الباب اللي يجيلك منه الريح سده واستريح|el-bāb elli ygīlak menno er-rīḥ seddo westarayyaḥ|Shut the door the wind comes from and relax
+يا بخت من بات مغلوب ولا باتش غالب|ya bakht men bāt maghlūb wala bātsh ghāleb|Lucky is the one who sleeps wronged, not the wrongdoer
+اللي على راسه بطحة بيحسس عليها|elli ʿala rāso baṭḥa beyḥasses ʿalēha|The guilty one touches his own wound
+ابن الوز عوام|ebn el-wezz ʿawwām|The duckling is a swimmer (like father, like son)
+الجار قبل الدار|eg-gār ʾabl ed-dār|Choose the neighbour before the house
+# Grammar
+انا|ana|I
+انت|enta|You (m)
+انتي|enti|You (f)
+هو|howwa|He
+هي|heyya|She
+احنا|eḥna|We
+انتو|entu|You (plural)
+هما|homma|They
+ده|da|This (m)
+دي|di|This (f)
+دول|dōl|These
+بتاعي|betāʿi|Mine (m)
+بتاعتي|betaʿti|Mine (f)
+بتاعك|betāʿak|Yours (m)
+مش|mesh|Not
+ما…ش|ma…sh|Negation around a verb (e.g. ma-ʿrafsh)
+معرفش|maʿrafsh|I don't know
+مفيش|mafīsh|There isn't
+فيه|fīh|There is
+عندي|ʿandi|I have
+معنديش|maʿandīsh|I don't have
+معايا|maʿāya|With me / I have on me
+ب + فعل|be- + verb|Present continuous marker (bakol = I'm eating)
+ه + فعل|ha- + verb|Future marker (hakol = I will eat)
+كان|kān|Was
+هيكون|haykūn|Will be
+اللي|elli|Who / which / that
+عشان|ʿashān|Because / in order to
+بس|bass|But / only / enough
+و|w|And
+او|aw|Or
+لو|law|If
+لما|lamma|When (not a question)
+كمان|kamān|Also / more
+اوي|awi|Very
+شوية|shwayya|A little
+كتير|ketīr|A lot
+كل|koll|Every / all
+حاجة|ḥāga|Thing / something
+ولا حاجة|wala ḥāga|Nothing
+`;
+/* ================= PRE-BUILT CONVERSATIONS =================
+   ["T", ar, tr, en] = the other person speaks
+   ["Y", [[ar,tr,en], ...]] = your turn, any of these answers is accepted */
+const DIALOGUES=[
+{id:"meet",icon:"👋",title:"Meeting someone new",lines:[
+ ["T","اهلا! ازيك؟","ahlan! izzayyak?","Hi! How are you?"],
+ ["Y",[["الحمد لله، كويس. وانت؟","el-ḥamdu lillāh, kwayyes. w enta?","Thank God, fine. And you?"],["تمام، وانت عامل ايه؟","tamām, w enta ʿāmil ēh?","Fine, and how are you doing?"]]],
+ ["T","الحمد لله. اسمك ايه؟","el-ḥamdu lillāh. esmak ēh?","Thank God. What's your name?"],
+ ["Y",[["اسمي سعيد","esmi saʿīd","My name is Saeed"],["انا اسمي سعيد. وانت؟","ana esmi saʿīd. w enta?","I'm Saeed. And you?"]]],
+ ["T","انا محمد. فرصة سعيدة!","ana moḥammad. forṣa saʿīda!","I'm Mohamed. Nice to meet you!"],
+ ["Y",[["انا اسعد","ana asʿad","The pleasure is mine"],["فرصة سعيدة","forṣa saʿīda","Nice to meet you"]]],
+ ["T","انت منين؟","enta menēn?","Where are you from?"],
+ ["Y",[["انا من انجلترا","ana men engeltera","I'm from England"],["انا من الامارات","ana men el-emarāt","I'm from the UAE"]]],
+ ["T","اهلا بيك في مصر! نورت","ahlan bīk fe maṣr! nawwart","Welcome to Egypt! You've lit up the place"],
+ ["Y",[["ده نورك","da nūrak","That's your light (thanks)"],["شكرا، متشكر اوي","shokran, motashakker awi","Thanks, thank you so much"]]]
+]},
+{id:"cafe",icon:"🫖",title:"Ordering at the ahwa",lines:[
+ ["T","اهلا يا باشا، تشرب ايه؟","ahlan ya bāsha, teshrab ēh?","Welcome boss, what will you drink?"],
+ ["Y",[["واحد شاي لو سمحت","wāḥed shāy law samaḥt","One tea, please"],["واحد قهوة مظبوط","wāḥed ʾahwa maẓbūṭ","One coffee, medium sugar"]]],
+ ["T","السكر ايه؟","es-sokkar ēh?","How much sugar?"],
+ ["Y",[["سكر خفيف","sokkar khafīf","Light sugar"],["من غير سكر","men ghēr sokkar","Without sugar"],["سكر زيادة","sokkar zeyāda","Extra sugar"]]],
+ ["T","حاضر. تحب حاجة تانية؟","ḥāḍer. teḥebb ḥāga tanya?","Sure. Would you like anything else?"],
+ ["Y",[["لا شكرا، كده تمام","laʾ shokran, keda tamām","No thanks, that's fine"],["ايوه، ومية ساقعة","aywa, w mayya saʾʿa","Yes, and cold water"]]],
+ ["T","اتفضل يا باشا","etfaḍḍal ya bāsha","Here you go, boss"],
+ ["Y",[["تسلم ايدك","teslam īdak","Bless your hands (thanks)"],["شكرا","shokran","Thank you"]]],
+ ["T","بالهنا والشفا","bel-hana wesh-shefa","Enjoy!"],
+ ["Y",[["الحساب لو سمحت","el-ḥesāb law samaḥt","The bill, please"],["بكام كده؟","bekām keda?","How much is that?"]]],
+ ["T","عشرين جنيه","ʿeshrīn geneh","Twenty pounds"],
+ ["Y",[["اتفضل، خلي الباقي","etfaḍḍal, khalli el-bāʾi","Here you are, keep the change"],["اتفضل","etfaḍḍal","Here you are"]]]
+]},
+{id:"taxi",icon:"🚕",title:"Taking a taxi",lines:[
+ ["T","على فين يا باشا؟","ʿala fēn ya bāsha?","Where to, boss?"],
+ ["Y",[["خدني على التحرير","khodni ʿat-taḥrīr","Take me to Tahrir"],["خدني على المطار","khodni ʿal-maṭār","Take me to the airport"]]],
+ ["T","ماشي، اتفضل اركب","māshi, etfaḍḍal erkab","OK, get in please"],
+ ["Y",[["بكام لحد هناك؟","bekām le-ḥadd henāk?","How much to get there?"],["شغل العداد لو سمحت","shaghghal el-ʿaddād law samaḥt","Turn on the meter, please"]]],
+ ["T","مية جنيه","meyya geneh","One hundred pounds"],
+ ["Y",[["ده غالي اوي، خمسين","da ghāli awi, khamsīn","That's too expensive, fifty"],["تمام، يلا بينا","tamām, yalla bīna","OK, let's go"]]],
+ ["T","خلاص، سبعين وماشي","khalāṣ, sabʿīn w māshi","Fine, seventy and we go"],
+ ["Y",[["ماشي، اتفقنا","māshi, ettafaʾna","OK, deal"],["تمام","tamām","OK"]]],
+ ["T","الطريق زحمة النهارده","eṭ-ṭarīʾ zaḥma ennahārda","The road is jammed today"],
+ ["Y",[["مفيش مشكلة","mafīsh moshkela","No problem"],["بالراحة يا اسطى","ber-rāḥa ya osṭa","Take it easy, driver"]]],
+ ["T","وصلنا يا باشا","weṣelna ya bāsha","We've arrived, boss"],
+ ["Y",[["اقف هنا لو سمحت","oʾaf hena law samaḥt","Stop here, please"],["على جنب هنا، شكرا","ʿala gamb hena, shokran","Pull over here, thanks"]]]
+]},
+{id:"market",icon:"🛍",title:"Bargaining at the market",lines:[
+ ["T","اتفضل، عايز ايه؟","etfaḍḍal, ʿāyez ēh?","Please, what do you want?"],
+ ["Y",[["بكام ده؟","bekām da?","How much is this?"],["بص بس، شكرا","baṣṣ bass, shokran","Just looking, thanks"]]],
+ ["T","ده بتلتمية جنيه","da be-toltomiyya geneh","This one is three hundred pounds"],
+ ["Y",[["ده غالي اوي!","da ghāli awi!","That's very expensive!"],["لا، كتير. نزل شوية","laʾ, ketīr. nazzel shwayya","No, too much. Lower it a bit"]]],
+ ["T","عشانك، متين وخمسين","ʿashānak, metēn w khamsīn","For you, two hundred fifty"],
+ ["Y",[["هديك مية وخمسين","hadīk meyya w khamsīn","I'll give you one hundred fifty"],["اخر سعر كام؟","ākher seʿr kām?","What's the final price?"]]],
+ ["T","لا يا باشا، متين اخر كلام","laʾ ya bāsha, metēn ākher kalām","No boss, two hundred is my last word"],
+ ["Y",[["خلاص هاخده","khalāṣ hākhdo","OK, I'll take it"],["مش هاخده، شكرا","mesh hākhdo, shokran","I won't take it, thanks"]]],
+ ["T","مبروك عليك!","mabrūk ʿalēk!","Enjoy it! (congrats)"],
+ ["Y",[["الله يبارك فيك","allāh yebārek fīk","God bless you"],["شكرا، مع السلامة","shokran, maʿa s-salāma","Thanks, goodbye"]]]
+]},
+{id:"directions",icon:"🧭",title:"Asking for directions",lines:[
+ ["Y",[["لو سمحت، المترو فين؟","law samaḥt, el-metro fēn?","Excuse me, where's the metro?"],["لو سمحت، انا تايه","law samaḥt, ana tāyeh","Excuse me, I'm lost"]]],
+ ["T","امشي على طول، وبعدين لف شمال","emshi ʿala ṭūl, w baʿdēn leff shemāl","Go straight, then turn left"],
+ ["Y",[["ده بعيد؟","da beʿīd?","Is it far?"],["كام دقيقة مشي؟","kām deʾīʾa mashy?","How many minutes on foot?"]]],
+ ["T","لا، قريب. خمس دقايق","laʾ, ʾorayyeb. khamas daʾāyeʾ","No, it's close. Five minutes"],
+ ["Y",[["على طول وبعدين شمال؟","ʿala ṭūl w baʿdēn shemāl?","Straight then left?"],["ممكن تعيد تاني؟","momken teʿīd tāni?","Can you repeat that?"]]],
+ ["T","ايوه، وهتلاقيه جنب البنك","aywa, w hatlaʾīh gamb el-bank","Yes, and you'll find it next to the bank"],
+ ["Y",[["شكرا جزيلا","shokran gazīlan","Thank you very much"],["متشكر اوي","motashakker awi","Thanks a lot"]]],
+ ["T","العفو، مع السلامة","el-ʿafw, maʿa s-salāma","You're welcome, goodbye"]
+]},
+{id:"restaurant",icon:"🍽",title:"At a restaurant",lines:[
+ ["T","مساء الخير، كام شخص؟","masāʾ el-khēr, kām shakhṣ?","Good evening, how many people?"],
+ ["Y",[["مساء النور، اتنين","masāʾ en-nūr, etnēn","Good evening, two"],["ترابيزة لاتنين لو سمحت","tarabēza le-tnēn law samaḥt","A table for two, please"]]],
+ ["T","اتفضلوا. ده المنيو","etfaḍḍalu. da el-menyu","Please come. Here's the menu"],
+ ["Y",[["ايه احسن حاجة عندكم؟","ēh aḥsan ḥāga ʿandokom?","What's your best dish?"],["عايز اطلب","ʿāyez aṭlob","I'd like to order"]]],
+ ["T","الكشري والفتة عندنا تحفة","el-koshari wel-fatta ʿandena toḥfa","Our koshari and fatta are amazing"],
+ ["Y",[["خلاص، واحد كشري","khalāṣ, wāḥed koshari","OK, one koshari"],["عايز فتة لو سمحت","ʿāyez fatta law samaḥt","I want fatta, please"]]],
+ ["T","تشرب ايه؟","teshrab ēh?","What will you drink?"],
+ ["Y",[["عصير مانجا","ʿaṣīr manga","Mango juice"],["مية بس","mayya bass","Just water"]]],
+ ["T","حاضر، دقايق وجاي","ḥāḍer, daʾāyeʾ w gāy","Right away, coming in a few minutes"],
+ ["Y",[["شكرا","shokran","Thank you"],["ممكن مناديل كمان؟","momken manadīl kamān?","Can I also have tissues?"]]],
+ ["T","الاكل عجبك؟","el-akl ʿagabak?","Did you like the food?"],
+ ["Y",[["الاكل حلو اوي","el-akl ḥelw awi","The food is very good"],["تحفة! الحساب لو سمحت","toḥfa! el-ḥesāb law samaḥt","Amazing! The bill, please"]]]
+]},
+{id:"hotel",icon:"🏨",title:"Checking into a hotel",lines:[
+ ["T","اهلا وسهلا، اقدر اساعدك ازاي؟","ahlan wa sahlan, aʾdar asāʿdak ezzāy?","Welcome, how can I help you?"],
+ ["Y",[["عندي حجز باسم سعيد","ʿandi ḥagz be-esm saʿīd","I have a reservation under Saeed"],["عايز اوضة لشخصين","ʿāyez ōḍa le-shakhṣēn","I want a room for two"]]],
+ ["T","ممكن جواز السفر لو سمحت؟","momken gawāz es-safar law samaḥt?","Can I have your passport, please?"],
+ ["Y",[["اتفضل","etfaḍḍal","Here you are"],["اه طبعا، اتفضل","āh ṭabʿan, etfaḍḍal","Yes of course, here"]]],
+ ["T","اوضتك في الدور التالت، وده المفتاح","ōḍtak fed-dōr et-tālet, w da el-moftāḥ","Your room is on the third floor, and here's the key"],
+ ["Y",[["الفطار امتى؟","el-fiṭār emta?","When is breakfast?"],["الواي فاي باسورده ايه؟","el-wāy fāy basswordo ēh?","What's the Wi-Fi password?"]]],
+ ["T","من سبعة لعشرة الصبح","men sabʿa le-ʿashara eṣ-ṣobḥ","From seven to ten in the morning"],
+ ["Y",[["تمام، شكرا","tamām, shokran","Great, thanks"],["فين الاسانسير؟","fēn el-asansēr?","Where's the lift?"]]],
+ ["T","نورتنا، اقامة سعيدة","nawwartena, eʾāma saʿīda","Welcome, have a nice stay"]
+]},
+{id:"doctor",icon:"💊",title:"At the pharmacy",lines:[
+ ["T","اهلا، خير؟","ahlan, khēr?","Hello, what's wrong?"],
+ ["Y",[["راسي بتوجعني","rāsi betewgaʿni","I have a headache"],["عندي برد وكحة","ʿandi bard w koḥḥa","I have a cold and a cough"]]],
+ ["T","من امتى؟","men emta?","Since when?"],
+ ["Y",[["من امبارح","men embāreḥ","Since yesterday"],["من يومين","men yomēn","For two days"]]],
+ ["T","عندك سخونية؟","ʿandak sokhoneyya?","Do you have a fever?"],
+ ["Y",[["لا، مفيش سخونية","laʾ, mafīsh sokhoneyya","No, no fever"],["ايوه، شوية","aywa, shwayya","Yes, a little"]]],
+ ["T","خد الدوا ده، مرتين في اليوم بعد الاكل","khod ed-dawa da, marritēn fel-yōm baʿd el-akl","Take this medicine twice a day after food"],
+ ["Y",[["بكام؟","bekām?","How much?"],["مرتين في اليوم؟ تمام","marritēn fel-yōm? tamām","Twice a day? OK"]]],
+ ["T","تلاتين جنيه. الف سلامة عليك","talatīn geneh. alf salāma ʿalēk","Thirty pounds. Get well soon"],
+ ["Y",[["الله يسلمك","allāh yesallemak","Thank you (God keep you safe)"],["شكرا جزيلا","shokran gazīlan","Thank you very much"]]]
+]},
+{id:"work",icon:"💼",title:"First day at work",lines:[
+ ["T","صباح الخير! انت الموظف الجديد؟","ṣabāḥ el-khēr! enta el-mowaẓẓaf eg-gedīd?","Good morning! Are you the new employee?"],
+ ["Y",[["صباح النور، ايوه انا","ṣabāḥ en-nūr, aywa ana","Good morning, yes, that's me"],["ايوه، النهارده اول يوم ليا","aywa, ennahārda awwel yōm leyya","Yes, today is my first day"]]],
+ ["T","اهلا بيك! انا مدير المشروع","ahlan bīk! ana modīr el-mashrūʿ","Welcome! I'm the project manager"],
+ ["Y",[["فرصة سعيدة","forṣa saʿīda","Nice to meet you"],["تشرفنا","tasharrafna","Honoured to meet you"]]],
+ ["T","بتشتغل ايه بالظبط؟","beteshtaghal ēh bez-zabṭ?","What exactly do you do?"],
+ ["Y",[["انا مهندس","ana mohandes","I'm an engineer"],["انا مدير موقع","ana modīr mawʾeʿ","I'm a site manager"]]],
+ ["T","جميل. الاجتماع الساعة عشرة","gamīl. el-egtemāʿ es-sāʿa ʿashara","Great. The meeting is at ten"],
+ ["Y",[["تمام، هكون موجود","tamām, hakūn mawgūd","OK, I'll be there"],["الاجتماع فين؟","el-egtemāʿ fēn?","Where is the meeting?"]]],
+ ["T","لو محتاج اي حاجة كلمني","law meḥtāg ayy ḥāga kallemni","If you need anything, call me"],
+ ["Y",[["ربنا يخليك، شكرا","rabbena ykhallīk, shokran","God keep you, thanks"],["تسلم، متشكر","teslam, motashakker","Thanks a lot"]]]
+]},
+{id:"phone",icon:"📱",title:"Buying a SIM card",lines:[
+ ["T","اهلا، اؤمرني","ahlan, oʾmorni","Hello, how can I help? (at your command)"],
+ ["Y",[["عايز خط جديد","ʿāyez khaṭṭ gedīd","I want a new SIM"],["عايز اشحن رصيد","ʿāyez ashḥan raṣīd","I want to top up credit"]]],
+ ["T","معاك جواز السفر؟","maʿāk gawāz es-safar?","Do you have your passport?"],
+ ["Y",[["ايوه، اتفضل","aywa, etfaḍḍal","Yes, here you are"],["لا، مش معايا","laʾ, mesh maʿāya","No, I don't have it on me"]]],
+ ["T","عايز باقة نت كام جيجا؟","ʿāyez bāʾet net kām gīga?","How many gigabytes of internet do you want?"],
+ ["Y",[["عشرين جيجا","ʿeshrīn gīga","Twenty gigabytes"],["ايه احسن باقة؟","ēh aḥsan bāʾa?","What's the best package?"]]],
+ ["T","ميتين جنيه في الشهر","metēn geneh fesh-shahr","Two hundred pounds a month"],
+ ["Y",[["تمام، هاخدها","tamām, hakhodha","OK, I'll take it"],["فيه حاجة ارخص؟","fīh ḥāga arkhaṣ?","Is there anything cheaper?"]]],
+ ["T","خلاص الخط شغال. مبروك","khalāṣ el-khaṭṭ shaghghāl. mabrūk","Done, the line works. Congrats"],
+ ["Y",[["الله يبارك فيك","allāh yebārek fīk","God bless you"],["شكرا جزيلا","shokran gazīlan","Thank you very much"]]]
+]},
+{id:"friend",icon:"☕",title:"Catching up with a friend",lines:[
+ ["T","يا صاحبي! وحشتني","ya ṣāḥbi! waḥashtini","My friend! I missed you"],
+ ["Y",[["وانت كمان وحشتني","w enta kamān waḥashtini","I missed you too"],["ازيك يا صاحبي؟","izzayyak ya ṣāḥbi?","How are you, buddy?"]]],
+ ["T","اخبارك ايه؟ والشغل عامل ايه؟","akhbārak ēh? wesh-shoghl ʿāmil ēh?","What's new? How's work?"],
+ ["Y",[["الحمد لله، كله تمام","el-ḥamdu lillāh, kollo tamām","Thank God, all good"],["الشغل كتير بس ماشي","esh-shoghl ketīr bass māshi","Lots of work but it's OK"]]],
+ ["T","بتعمل ايه الويك اند ده؟","betʿamel ēh el-wīk end da?","What are you doing this weekend?"],
+ ["Y",[["ولا حاجة، فاضي","wala ḥāga, fāḍi","Nothing, I'm free"],["مش عارف لسه","mesh ʿāref lessa","I don't know yet"]]],
+ ["T","تيجي نخرج سوا؟ نروح السينما","tīgi nokhrog sawa? nerūḥ es-sinema","Want to go out together? Let's go to the cinema"],
+ ["Y",[["اشطة، يلا بينا","ashṭa, yalla bīna","Cool, let's go"],["فكرة حلوة! امتى؟","fekra ḥelwa! emta?","Nice idea! When?"]]],
+ ["T","يوم الجمعة الساعة تمانية","yōm eg-gomʿa es-sāʿa tamanya","Friday at eight"],
+ ["Y",[["تمام، اشوفك يوم الجمعة","tamām, ashūfak yōm eg-gomʿa","Great, see you Friday"],["خلاص اتفقنا","khalāṣ ettafaʾna","OK, deal"]]]
+]},
+{id:"emergency",icon:"🚨",title:"Lost phone (emergency)",lines:[
+ ["Y",[["لو سمحت، محتاج مساعدة","law samaḥt, meḥtāg mosaʿda","Excuse me, I need help"],["الحقوني! موبايلي اتسرق","elḥaʾūni! mobāyli etsaraʾ","Help! My phone was stolen"]]],
+ ["T","خير؟ حصل ايه؟","khēr? ḥaṣal ēh?","What's wrong? What happened?"],
+ ["Y",[["موبايلي اتسرق","mobāyli etsaraʾ","My phone was stolen"],["شنطتي ضاعت","shanṭeti ḍāʿet","My bag is lost"]]],
+ ["T","امتى وفين؟","emta w fēn?","When and where?"],
+ ["Y",[["من شوية في المترو","men shwayya fel-metro","A little while ago on the metro"],["مش عارف بالظبط","mesh ʿāref bez-zabṭ","I don't know exactly"]]],
+ ["T","لازم تروح قسم الشرطة","lāzem terūḥ ʾesm esh-shorṭa","You have to go to the police station"],
+ ["Y",[["قسم الشرطة فين؟","ʾesm esh-shorṭa fēn?","Where is the police station?"],["ممكن تيجي معايا؟","momken tīgi maʿāya?","Can you come with me?"]]],
+ ["T","قريب من هنا، تعالى اوريك","ʾorayyeb men hena, taʿāla awarrīk","It's near here, come, I'll show you"],
+ ["Y",[["شكرا جزيلا، انت جدع","shokran gazīlan, enta gadaʿ","Thank you so much, you're a good man"],["ربنا يخليك","rabbena ykhallīk","God keep you"]]]
+]}
+];
+</script>
 <script>
 /* ================= DIALECT DATABASE ================= */
 const DIALECTS = {
@@ -1027,7 +2240,7 @@ window.KM = {
   onSpeechPartial(t){ if(srMode==='translate') interim.textContent = t; else if(srMode==='chat') chatInterimEl().textContent = t; },
   onSpeechFinal(t){
     if(srMode==='translate'){ interim.textContent=''; if(t && t.trim()) translate(t.trim()); }
-    else if(srMode==='chat'){ chatMicOff(); if(t && t.trim()) chatSend(t.trim()); }
+    else if(srMode==='chat'){ const tg=chatTarget; chatMicOff(); if(t && t.trim()){ if(tg==='dlg') dlgAnswer(t.trim()); else chatSend(t.trim()); } }
     else practiceHeard(t);
   },
   onSpeechEnd(){ if(srMode==='translate' && listening && AB) AB.startSpeech(currentSrLang); },
@@ -1139,6 +2352,9 @@ document.getElementById('typeIn').addEventListener('keydown',e=>{if(e.key==='Ent
 
 /* --- Claude translation --- */
 async function translate(text){
+  if(document.getElementById('offMode').checked || !getKey() || navigator.onLine===false){
+    showOffline(text); return;
+  }
   statusEl.innerHTML='<div class="spin">Translating…</div>';
   const dName = DIALECTS[activeDialect].name;
   const sys = dirArToEn
@@ -1152,6 +2368,7 @@ async function translate(text){
     statusEl.innerHTML='';
     if(!dirArToEn && j.translation) speakAr(j.translation);
   }catch(err){
+    if(err instanceof TypeError){ showOffline(text,'No connection — used the offline library.'); return; }
     showApiError(statusEl,err);
   }
 }
@@ -1324,8 +2541,36 @@ function loadAll(){
 }
 loadAll();
 
+/* ---- merge the built-in Egyptian library (kept apart from saved packs so updates always arrive) ---- */
+function parseLib(txt){
+  const out=[]; let cat='General';
+  txt.split('\n').forEach(line=>{
+    line=line.trim(); if(!line)return;
+    if(line[0]==='#'){ cat=line.slice(1).trim(); return; }
+    const [ar,tr,en]=line.split('|'); if(ar&&en) out.push({ar:ar.trim(),tr:(tr||'').trim(),en:en.trim(),cat});
+  });
+  return out;
+}
+function mergeLib(){
+  const d=DIALECTS['ar-EG']; if(!d)return;
+  const have=new Set(d.phrases.map(p=>norm(p.ar)+'|'+p.en.toLowerCase()));
+  const haveAr=new Set(d.phrases.map(p=>norm(p.ar)));
+  parseLib(EG_LIB).forEach(p=>{
+    const k=norm(p.ar)+'|'+p.en.toLowerCase();
+    if(have.has(k))return;
+    if(haveAr.has(norm(p.ar)) && !/\((m|f)\)|\b(man|woman)\b/i.test(p.en)){
+      const ex=d.phrases.find(q=>norm(q.ar)===norm(p.ar));
+      if(ex && !ex.en.toLowerCase().includes(p.en.toLowerCase().replace(/[?.!]$/,''))) ex.en+=' / '+p.en;
+      return;
+    }
+    have.add(k); d.phrases.push(p);
+  });
+}
+mergeLib();
+curCat=null; renderChips(); renderPhr(); renderPChips(); renderFlash();
+
 /* ================= VOCABULARY BUILDER ================= */
-const TOPICS=["Greetings","Essentials","Questions","Numbers","Directions","Food","Work & Site","Money","Time",
+const TOPICS=["Restaurant & Café","Days & Months","People","Doctor & Pharmacy","Taxi & Uber","Compliments","Clothes","Greetings","Essentials","Questions","Numbers","Directions","Food","Work & Site","Money","Time",
  "Small talk","Family","Places","Verbs","Adjectives","Days","Colors","Grammar","Body & Health","Weather",
  "Transport","Shopping","Home","Phone & Net","Emotions","Slang","Jobs","Travel & Hotel","Bank & Paperwork",
  "Sports & Leisure","School & Study","Animals","Fruits & Vegetables","Tools & Hardware","Safety & Emergency",
@@ -1347,8 +2592,8 @@ function thinnestTopic(){
 function renderProgress(){
   const d=DIALECTS[activeDialect];
   document.getElementById('progName').textContent=`${d.flag} ${d.name}`;
-  document.getElementById('progNum').textContent=`${d.phrases.length} / 1000`;
-  document.getElementById('progFill').style.width=Math.min(100,d.phrases.length/10)+'%';
+  document.getElementById('progNum').textContent=`${d.phrases.length} / 2000`;
+  document.getElementById('progFill').style.width=Math.min(100,d.phrases.length/20)+'%';
 }
 fillTopics();renderProgress();
 
@@ -1443,9 +2688,9 @@ document.getElementById('exportBtn').onclick=()=>{
 };
 
 /* ================= CHAT (conversation partner) ================= */
-let chatHist=[], chatBusy=false, chatRec=null, chatListening=false;
+let chatHist=[], chatBusy=false, chatRec=null, chatListening=false, chatTarget='live';
 const chatLogEl=document.getElementById('chatLog');
-function chatInterimEl(){ return document.getElementById('chatInterim'); }
+function chatInterimEl(){ return document.getElementById(chatTarget==='dlg'?'dlgInterim':'chatInterim'); }
 function chatErr(m){ const st=document.getElementById('chatStatus'); st.innerHTML='<div class="err"></div>'; st.firstChild.textContent=m; }
 function chatScroll(){ chatLogEl.scrollTop=chatLogEl.scrollHeight; }
 
@@ -1518,13 +2763,14 @@ document.getElementById('chatStart').onclick=()=>{
 document.getElementById('chatSend').onclick=()=>{ const i=document.getElementById('chatIn'); chatSend(i.value); i.value=''; };
 document.getElementById('chatIn').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('chatSend').click(); });
 
-function chatMicOn(){
-  if(chatListening||chatBusy)return;
-  stopMic();
+function chatMicOn(target){
+  target=target||'live';
+  if(chatListening||(target==='live'&&chatBusy))return;
+  stopMic(); chatTarget=target;
   const lang=DIALECTS[activeDialect].code||'ar-EG';
-  const btn=document.getElementById('chatMicBtn');
+  const btn=document.getElementById(target==='dlg'?'dlgMicBtn':'chatMicBtn');
   if(AB){ srMode='chat'; chatListening=true; btn.classList.add('live'); btn.textContent='■'; AB.startSpeech(lang); return; }
-  if(!SR){ chatErr('Voice replies need Chrome or Edge with mic access — you can still type.'); return; }
+  if(!SR){ if(target==='dlg') document.getElementById('dlgInterim').textContent='Voice needs Chrome/Edge — type or tap a hint instead.'; else chatErr('Voice replies need Chrome or Edge with mic access — you can still type.'); return; }
   chatRec=new SR(); chatRec.lang=lang; chatRec.interimResults=true; chatRec.continuous=false;
   let got='';
   chatRec.onresult=e=>{
@@ -1533,22 +2779,200 @@ function chatMicOn(){
     chatInterimEl().textContent=inter||fin;
     if(fin.trim()) got+=fin;
   };
-  chatRec.onerror=e=>{ if(e.error==='not-allowed') chatErr('Microphone blocked — allow mic access, or type your reply.'); };
-  chatRec.onend=()=>{ chatMicOff(); if(got.trim()) chatSend(got.trim()); };
+  chatRec.onerror=e=>{ if(e.error==='not-allowed') chatErr('Microphone blocked — allow mic access, or type your reply.'); else if(e.error==='network') chatErr('Voice recognition needs internet — type or tap a hint instead.'); };
+  chatRec.onend=()=>{ const tg=chatTarget; chatMicOff(); if(got.trim()){ if(tg==='dlg') dlgAnswer(got.trim()); else chatSend(got.trim()); } };
   try{ chatRec.start(); chatListening=true; btn.classList.add('live'); btn.textContent='■'; document.getElementById('chatStatus').innerHTML=''; }catch(_){}
 }
 function chatMicOff(){
   chatListening=false;
-  const btn=document.getElementById('chatMicBtn'); btn.classList.remove('live'); btn.textContent='🎙';
-  chatInterimEl().textContent='';
+  ['chatMicBtn','dlgMicBtn'].forEach(id=>{ const b=document.getElementById(id); b.classList.remove('live'); b.textContent='🎙'; });
+  document.getElementById('chatInterim').textContent=''; document.getElementById('dlgInterim').textContent='';
   if(AB && srMode==='chat'){ try{AB.stopSpeech()}catch(_){} srMode='translate'; }
   if(chatRec){ const r=chatRec; chatRec=null; try{r.stop()}catch(_){} }
 }
 document.getElementById('chatMicBtn').onclick=()=> chatListening ? chatMicOff() : chatMicOn();
 
+/* ================= OFFLINE TRANSLATOR ================= */
+const AR_RE=/[؀-ۿ]/;
+function levSim(a,b){
+  if(a===b)return 1; if(!a.length||!b.length)return 0;
+  let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i];
+    for(let j=1;j<=b.length;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return 1-prev[b.length]/Math.max(a.length,b.length);
+}
+/* franco / transliteration key: "3amel eh", "ʿāmil ēh" and "amil eeh" all become close */
+function latKey(s){
+  s=(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  s=s.replace(/[ʿʾ'`’‘]/g,'').replace(/[32]/g,'').replace(/7/g,'h').replace(/5/g,'kh').replace(/8/g,'gh').replace(/9/g,'s').replace(/6/g,'t');
+  s=s.replace(/[^a-z ]/g,' ').replace(/y/g,'i').replace(/ee|ii|ei|ai/g,'i').replace(/oo|ou|uu|ow/g,'u').replace(/e/g,'i').replace(/o/g,'u').replace(/y/g,'i');
+  return s.replace(/(.)\1+/g,'$1').replace(/\s+/g,' ').trim();
+}
+function enKey(s){ return (s||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim(); }
+function enScore(q,en){
+  const qk=enKey(q); if(!qk)return 0;
+  let best=0;
+  String(en).split(/\s*\/\s*|\s*;\s*/).forEach(v=>{
+    const vk=enKey(v); if(!vk)return;
+    let sc=levSim(qk,vk);
+    const qa=new Set(qk.split(' ')), va=new Set(vk.split(' '));
+    let inter=0; qa.forEach(w=>{ if(va.has(w))inter++; });
+    sc=Math.max(sc, 0.95*inter/Math.max(qa.size,va.size));
+    if(sc>best)best=sc;
+  });
+  return best;
+}
+let _idx=null,_idxKey='';
+function libIndex(){
+  const ph=DIALECTS[activeDialect].phrases, k=activeDialect+ph.length;
+  if(_idx&&_idxKey===k)return _idx;
+  _idx=ph.map(p=>({p,a:norm(p.ar),l:String(p.tr).split('/').map(latKey),one:!/\s/.test(norm(p.ar))}));
+  _idxKey=k; return _idx;
+}
+function rank(q,mode){
+  const qa=norm(q), ql=latKey(q);
+  return libIndex().map(x=>({x,s: mode==='ar'?levSim(qa,x.a): mode==='lat'?Math.max(...x.l.map(l=>levSim(ql,l))): enScore(q,x.p.en)}))
+            .sort((a,b)=>b.s-a.s);
+}
+function offlineTranslate(text){
+  let mode = AR_RE.test(text) ? 'ar' : (dirArToEn ? 'lat' : 'en');
+  let r=rank(text,mode);
+  if(mode==='lat'){ const re=rank(text,'en'); if(re[0] && re[0].s>r[0].s && re[0].s>=0.75){ r=re; mode='en'; } }
+  const toAr = mode==='en';
+  const best=r[0];
+  if(best && best.s>=0.72){
+    const alts=r.slice(1,4).filter(y=>y.s>=0.6 && y.x.p.ar!==best.x.p.ar).map(y=>toAr?`${y.x.p.ar} (${y.x.p.tr})`:y.x.p.en);
+    return {toAr,out:toAr?best.x.p.ar:best.x.p.en,tl:best.x.p.tr,score:best.s,kind:'match',alts};
+  }
+  /* word-by-word fallback */
+  const words=text.split(/\s+/).filter(Boolean), outW=[], tlW=[]; let known=0;
+  const idx=libIndex();
+  words.forEach(w=>{
+    let bw=null,bs=0;
+    idx.forEach(x=>{
+      let s;
+      if(mode==='ar'){ if(!x.one)return; s=levSim(norm(w),x.a); }
+      else if(mode==='lat'){ if(!x.one)return; s=Math.max(...x.l.map(l=>levSim(latKey(w),l))); }
+      else { if(!x.one)return; s=Math.max(...String(x.p.en).split(/\s*\/\s*/).map(e=>{ const k=enKey(e); return Math.max(levSim(enKey(w),k), levSim(enKey(w),k.replace(/^(i|to|a|the|my) /,''))); })); }
+      if(s>bs){bs=s;bw=x;}
+    });
+    if(bw && bs>=0.8){ known++; outW.push(toAr?bw.p.ar:bw.p.en.replace(/\s*\([^)]*\)/g,'')); tlW.push(bw.p.tr); }
+    else { outW.push('['+w+']'); tlW.push(w); }
+  });
+  const near=r.slice(0,3).filter(y=>y.s>=0.45).map(y=>toAr?`${y.x.p.en} → ${y.x.p.ar}`:`${y.x.p.ar} → ${y.x.p.en}`);
+  return {toAr,out:outW.join(' '),tl:toAr?tlW.join(' '):'',score:known/Math.max(1,words.length),kind:'words',alts:near};
+}
+function showOffline(text,why){
+  const r=offlineTranslate(text);
+  const pct=Math.round(r.score*100);
+  let note = r.kind==='match'
+    ? `📴 Offline · library match ${pct}%`
+    : (r.score>0 ? `📴 Offline · word-by-word guess (${pct}% of words known), grammar may be off` : `📴 Offline · not in the library yet`);
+  if(r.alts.length) note += (r.kind==='match'?' · also: ':' · closest phrases: ')+r.alts.join(' · ');
+  addPair(text,r.out,r.tl,note);
+  statusEl.innerHTML='';
+  if(why){ statusEl.innerHTML='<div class="spin"></div>'; statusEl.firstChild.textContent=why; }
+  else if(!getKey() && !document.getElementById('offMode').checked){
+    statusEl.innerHTML='<div class="spin">Offline result from the built-in library. <a href="#" id="addKeyLink" style="color:var(--teal)">Add an API key</a> for full AI translation.</div>';
+    document.getElementById('addKeyLink').onclick=e=>{e.preventDefault();showApiError(statusEl,new Error('KEY:'));};
+  }
+  if(r.toAr && r.kind==='match') speakAr(r.out);
+}
+
+/* ================= READY-MADE CONVERSATIONS ================= */
+let dlg=null, dlgI=0, dlgMiss=0;
+const dlgLogEl=document.getElementById('dlgLog');
+function dlgBubble(who,ar,tr,en){
+  const b=document.createElement('div'); b.className='bub '+who;
+  b.innerHTML='<div class="a"></div>'+(tr?'<div class="t"></div>':'')+(en?'<div class="e"></div>':'')+(who==='bot'?'<button class="hear">🔊 hear again</button>':'');
+  b.querySelector('.a').textContent=ar;
+  if(tr)b.querySelector('.t').textContent=tr;
+  if(en){ const e=b.querySelector('.e'); e.textContent=en; e.style.display=document.getElementById('chatEn').checked?'':'none'; }
+  if(who==='bot')b.querySelector('.hear').onclick=()=>speakAr(ar);
+  const opts=dlgOptsEl();
+  if(opts) dlgLogEl.insertBefore(b,opts); else dlgLogEl.appendChild(b);
+  dlgLogEl.scrollTop=dlgLogEl.scrollHeight; return b;
+}
+function renderDlgChips(){
+  const c=document.getElementById('dlgChips'); c.innerHTML='';
+  DIALOGUES.forEach(d=>{
+    const b=document.createElement('button'); b.textContent=d.icon+' '+d.title;
+    if(dlg&&dlg.id===d.id)b.classList.add('on');
+    b.onclick=()=>dlgStart(d); c.appendChild(b);
+  });
+}
+function dlgStart(d){
+  chatMicOff(); dlg=d; dlgI=0; dlgMiss=0; dlgLogEl.innerHTML=''; renderDlgChips(); dlgStep();
+}
+function dlgOptsEl(){ return dlgLogEl.querySelector('.dlgOpts'); }
+function dlgStep(){
+  const old=dlgOptsEl(); if(old)old.remove();
+  if(!dlg)return;
+  if(dlgI>=dlg.lines.length){
+    const d=document.createElement('div'); d.className='dlgDone'; d.textContent='🎉 برافو! Conversation complete. Restart or pick another.';
+    dlgLogEl.appendChild(d); dlgLogEl.scrollTop=dlgLogEl.scrollHeight; return;
+  }
+  const L=dlg.lines[dlgI];
+  if(L[0]==='T'){
+    dlgBubble('bot',L[1],L[2],L[3]); dlgI++;
+    const cur=dlg, next=dlg.lines[dlgI];
+    speakAr(L[1],()=>{
+      if(dlg!==cur)return;
+      if(next && next[0]==='Y' && document.getElementById('chatAuto').checked && document.getElementById('chat').classList.contains('on')) chatMicOn('dlg');
+    });
+    dlgStep();
+    return;
+  }
+  /* your turn: show the accepted answers as hints */
+  const box=document.createElement('div'); box.className='dlgOpts'+(document.getElementById('dlgHints').checked?'':' blur');
+  const lbl=document.createElement('div'); lbl.className='micHint'; lbl.style.textAlign='left'; lbl.textContent='Your turn: say or type one of these (tap one to use it)';
+  box.appendChild(lbl);
+  L[1].forEach(o=>{
+    const b=document.createElement('button'); b.className='dlgOpt';
+    b.innerHTML='<div class="a"></div><div class="t"></div><div class="e"></div>';
+    b.querySelector('.a').textContent=o[0]; b.querySelector('.t').textContent=o[1]; b.querySelector('.e').textContent=o[2];
+    b.onclick=()=>{ chatMicOff(); dlgAnswer(o[0]); };
+    box.appendChild(b);
+  });
+  dlgLogEl.appendChild(box); dlgLogEl.scrollTop=dlgLogEl.scrollHeight;
+}
+function dlgScore(text,o){
+  if(AR_RE.test(text)) return sim(text,o[0]);
+  return Math.max(levSim(latKey(text),latKey(o[1])), enScore(text,o[2]));
+}
+function dlgAnswer(text){
+  text=(text||'').trim(); if(!dlg||!text)return;
+  const L=dlg.lines[dlgI]; if(!L||L[0]!=='Y')return;
+  let best=L[1][0],bs=0; L[1].forEach(o=>{ const s=dlgScore(text,o); if(s>bs){bs=s;best=o;} });
+  const b=dlgBubble('me',text,'','');
+  const pct=Math.round(bs*100);
+  if(bs>=0.55){
+    const ok=document.createElement('div'); ok.className='ok';
+    ok.textContent = bs>=0.85 ? `✓ ممتاز! (${pct}%)` : `✓ Good (${pct}%). Natural way: ${best[0]} · ${best[1]}`;
+    b.appendChild(ok); dlgI++; dlgMiss=0; dlgStep();
+  }else{
+    dlgMiss++;
+    const no=document.createElement('div'); no.className='no';
+    no.textContent = `✗ Not quite (${pct}%). Try: ${best[1]}`;
+    b.appendChild(no);
+    const opts=dlgOptsEl(); if(dlgMiss>=2 && opts) opts.classList.remove('blur');
+  }
+}
+renderDlgChips();
+document.getElementById('dlgRestart').onclick=()=>{ if(dlg) dlgStart(dlg); };
+document.getElementById('dlgSkip').onclick=()=>{ if(!dlg)return; const L=dlg.lines[dlgI]; if(L&&L[0]==='Y'){ chatMicOff(); dlgAnswer(L[1][0][0]); } };
+document.getElementById('dlgHints').onchange=e=>{ const o=dlgOptsEl(); if(o) o.classList.toggle('blur',!e.target.checked); };
+document.getElementById('dlgSend').onclick=()=>{ const i=document.getElementById('dlgIn'); dlgAnswer(i.value); i.value=''; };
+document.getElementById('dlgIn').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('dlgSend').click(); });
+document.getElementById('dlgMicBtn').onclick=()=> chatListening ? chatMicOff() : chatMicOn('dlg');
+
 /* ================= VERSION ================= */
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 const CHANGELOG=[
+  ['1.2.0','2026-12-06','Huge offline Egyptian library (about 1,000 new words and sentences in 39 topics), offline translation from the library, and 12 ready-made conversations to practise in the Chat tab.'],
   ['1.1.0','2026-12-01','New Chat tab: Claude starts a spoken conversation in Egyptian Arabic, you reply by voice or typing, it answers back and gently corrects mistakes. Scenes, hands-free mode, English toggle.'],
   ['1.0.0','2026-11','Translate, Learn, Practice, Build and Dialects tabs.']
 ];
